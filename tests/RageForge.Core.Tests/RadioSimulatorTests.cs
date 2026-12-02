@@ -252,4 +252,62 @@ public class RadioSimulatorTests
         var hostEvent = Assert.Single(plan.Events, e => e.Clip.Kind == RadioSimClipKind.Host);
         Assert.Equal("h-specific", hostEvent.Clip.Id);
     }
+
+    [Fact]
+    public void ForSong_host_is_never_used_for_an_unrelated_song()
+    {
+        var matchingSong = new RadioSimClip(
+            "song-match",
+            "Synthetic Alpha",
+            RadioSimClipKind.Song,
+            12.0,
+            Artist: "Synthetic Artist");
+        var unrelatedSong = new RadioSimClip(
+            "song-other",
+            "Synthetic Beta",
+            RadioSimClipKind.Song,
+            12.0,
+            Artist: "Other Artist");
+        var taggedHost = new RadioSimClip(
+            "host-tagged",
+            "Tagged Intro",
+            RadioSimClipKind.Host,
+            3.0,
+            ForSong: "Synthetic Artist");
+
+        var plan = RadioMixPlanner.BuildPlan(
+            [matchingSong, unrelatedSong],
+            [taggedHost],
+            options: new RadioSimOptions
+            {
+                TargetDurationSeconds = 90,
+                CrossfadeSeconds = 0,
+                HostEveryNSongs = 1,
+                IdentEveryNSongs = 0,
+                AdEveryNSongs = 0,
+                NewsEveryNSongs = 0,
+                Seed = 17,
+            });
+
+        var hostEvents = plan.Events.Where(e => e.Clip.Kind == RadioSimClipKind.Host).ToList();
+        Assert.NotEmpty(hostEvents);
+
+        var matchingEvents = plan.Events.Where(e => e.Clip.Id == matchingSong.Id).ToList();
+        Assert.NotEmpty(matchingEvents);
+
+        foreach (var host in hostEvents)
+        {
+            var containingSong = plan.Events.FirstOrDefault(e =>
+                e.Clip.Kind == RadioSimClipKind.Song
+                && host.StartSeconds >= e.StartSeconds
+                && host.StartSeconds < e.EndSeconds);
+            Assert.NotNull(containingSong);
+            Assert.Equal(matchingSong.Id, containingSong!.Clip.Id);
+        }
+
+        foreach (var unrelated in plan.Events.Where(e => e.Clip.Id == unrelatedSong.Id))
+            Assert.DoesNotContain(hostEvents, h =>
+                h.StartSeconds >= unrelated.StartSeconds
+                && h.StartSeconds < unrelated.EndSeconds);
+    }
 }

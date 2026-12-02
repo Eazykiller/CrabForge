@@ -180,7 +180,8 @@ public sealed record RadioStationTrack(
     RowItem? BankRow,
     uint StreamId,
     int StreamIndex,
-    bool IsChatter)
+    bool IsChatter,
+    string? ForSong = null)
 {
     public string ArtistText => string.IsNullOrWhiteSpace(Artist) ? "—" : Artist;
     public string DurationText
@@ -1146,7 +1147,9 @@ public sealed partial class RadioViewModel : ViewModelBase, IDisposable
                 id,
                 track.Title,
                 kind.Value,
-                track.DurationMs / 1000.0);
+                track.DurationMs / 1000.0,
+                ForSong: track.ForSong,
+                Artist: track.Artist);
             set.Tracks[id] = track;
             switch (kind.Value)
             {
@@ -2230,7 +2233,13 @@ public sealed partial class RadioViewModel : ViewModelBase, IDisposable
                 string title = !string.IsNullOrWhiteSpace(recording.NativeName)
                     ? recording.NativeName
                     : $"Chatter / Ad {ordinal:00}";
-                string kind = recording.DurationMs is > 30_000 ? "Ad" : "Chatter";
+                string kind = !string.IsNullOrWhiteSpace(recording.ForSong)
+                    ? "Host"
+                    : recording.DurationMs is > 30_000
+                        ? "Ad"
+                        : recording.Role is "premixed"
+                            ? "Chatter"
+                            : "Host";
                 tracks.Add(new RadioStationTrack(
                     ordinal,
                     title,
@@ -2242,7 +2251,8 @@ public sealed partial class RadioViewModel : ViewModelBase, IDisposable
                     row,
                     0,
                     resolved?.StreamIndex ?? 0,
-                    true));
+                    true,
+                    recording.ForSong));
             }
         }
         return tracks;
@@ -3134,6 +3144,7 @@ public sealed partial class RadioViewModel : ViewModelBase, IDisposable
             .ToList();
 
         var hostTracksByStation = new Dictionary<string, List<RadioStationTrack>>(StringComparer.OrdinalIgnoreCase);
+        bool deferredForSongLabels = false;
         foreach (var (key, label) in labels)
         {
             if (!RadioMetadata.LooksLikeHostVoiceLabel(label))
@@ -3141,7 +3152,22 @@ public sealed partial class RadioViewModel : ViewModelBase, IDisposable
             if (!_audioEntryByKey.TryGetValue(key, out var entry))
                 continue;
 
-            var station = stations.FirstOrDefault(s => RadioMetadata.LabelTargetsStation(label, s.DisplayName));
+            string? forSong = null;
+            RadioStationItem? station;
+            if (TryParseHostForSongLabel(label, out string? parsedSong))
+            {
+                station = SelectedStation;
+                forSong = parsedSong;
+                if (station is null)
+                {
+                    deferredForSongLabels = true;
+                    continue;
+                }
+            }
+            else
+            {
+                station = stations.FirstOrDefault(s => RadioMetadata.LabelTargetsStation(label, s.DisplayName));
+            }
             if (station is null)
                 continue;
 
@@ -3150,13 +3176,36 @@ public sealed partial class RadioViewModel : ViewModelBase, IDisposable
                 tracks = [];
                 hostTracksByStation[station.DisplayName] = tracks;
             }
-            AppendHostTracks(root, entry, tracks);
+            AppendHostTracks(root, entry, tracks, forSong);
         }
 
         _hostTracksByStation = hostTracksByStation;
+        _hostBanksLoaded = !deferredForSongLabels;
     }
 
-    private static void AppendHostTracks(string root, IndexEntry entry, List<RadioStationTrack> tracks)
+    private static bool TryParseHostForSongLabel(string? label, out string? forSong)
+    {
+        forSong = null;
+        if (string.IsNullOrWhiteSpace(label))
+            return false;
+
+        string text = label.Trim();
+        if (!text.StartsWith("Host:", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string song = text["Host:".Length..].Trim();
+        if (song.Length == 0)
+            return false;
+
+        forSong = song;
+        return true;
+    }
+
+    private static void AppendHostTracks(
+        string root,
+        IndexEntry entry,
+        List<RadioStationTrack> tracks,
+        string? forSong = null)
     {
         byte[] header;
         try
@@ -3189,7 +3238,8 @@ public sealed partial class RadioViewModel : ViewModelBase, IDisposable
                 BankRow: row,
                 StreamId: info.Id,
                 StreamIndex: i,
-                IsChatter: true));
+                IsChatter: true,
+                ForSong: forSong));
         }
     }
 

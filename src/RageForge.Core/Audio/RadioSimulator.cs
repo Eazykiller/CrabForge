@@ -20,7 +20,8 @@ public sealed record RadioSimClip(
     RadioSimClipKind Kind,
     double DurationSeconds,
     AwcMarkerTrack? Markers = null,
-    string? ForSong = null);
+    string? ForSong = null,
+    string? Artist = null);
 
 public sealed class RadioSimOptions
 {
@@ -296,15 +297,40 @@ public static class RadioMixPlanner
         RadioSimHistory history)
     {
         if (hostPool.Count == 0) return null;
-        var targeted = hostPool
-            .Where(h => !string.IsNullOrWhiteSpace(h.ForSong)
-                && (song.Label.Contains(h.ForSong, StringComparison.OrdinalIgnoreCase)
-                    || h.ForSong.Contains(song.Label, StringComparison.OrdinalIgnoreCase)))
-            .ToList();
+        var targeted = hostPool.Where(h => MatchesForSong(h, song)).ToList();
         if (targeted.Count > 0)
             return Pick(targeted, random, history);
+
+        // A song-tagged host line must never leak into an unrelated song.
+        // If no generic host line is available, skip host talkover entirely.
         var generic = hostPool.Where(h => string.IsNullOrWhiteSpace(h.ForSong)).ToList();
-        return Pick(generic.Count > 0 ? generic : hostPool, random, history);
+        if (generic.Count == 0)
+            return null;
+        return Pick(generic, random, history);
+    }
+
+    private static bool MatchesForSong(RadioSimClip host, RadioSimClip song)
+    {
+        if (string.IsNullOrWhiteSpace(host.ForSong))
+            return false;
+
+        return MatchesSongText(song.Label, host.ForSong)
+            || MatchesSongText(song.Artist, host.ForSong);
+    }
+
+    private static bool MatchesSongText(string? songText, string forSong)
+    {
+        if (string.IsNullOrWhiteSpace(songText))
+            return false;
+
+        string text = songText.Trim();
+        string target = forSong.Trim();
+        if (text.Length == 0 || target.Length == 0)
+            return false;
+
+        return text.Equals(target, StringComparison.OrdinalIgnoreCase)
+            || text.Contains(target, StringComparison.OrdinalIgnoreCase)
+            || target.Contains(text, StringComparison.OrdinalIgnoreCase);
     }
 
     private static RadioSimClip? Pick(

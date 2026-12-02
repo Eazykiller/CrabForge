@@ -12,7 +12,8 @@ public sealed record RadioCatalogRecording(
     string Role,
     string NativeName,
     uint? HashB,
-    int? DurationMs);
+    int? DurationMs,
+    string? ForSong = null);
 
 public sealed record RadioCatalogStation(string Key, string Name, string Kind, IReadOnlyList<ulong> Members);
 
@@ -63,13 +64,15 @@ public sealed class RadioCatalogData
                     && durationElement.TryGetDouble(out double seconds)
                     && seconds is > 0 and < 86_400)
                     duration = (int)Math.Round(seconds * 1000);
+                string forSong = Text(row, "forSong");
                 recordings[(archive, offset)] = new RadioCatalogRecording(
                     archive,
                     offset,
                     Text(row, "role"),
                     Text(row, "native_name"),
                     hashB,
-                    duration);
+                    duration,
+                    string.IsNullOrWhiteSpace(forSong) ? null : forSong.Trim());
             }
 
             var stations = new List<RadioCatalogStation>();
