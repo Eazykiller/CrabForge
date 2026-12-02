@@ -12,31 +12,17 @@ This edition combines the latest upstream viewer/assembler improvements with res
 - **[Ahmet-Dedeler/bcpack-rs](https://github.com/Ahmet-Dedeler/bcpack-rs)** — Clean-room BCPack BC7 block rebuild and constant tables (MIT OR Apache-2.0), used for full-size BC7 textures stored in Xbox BCPack chunks.
 - **[zsy-miao/RageForge](https://github.com/zsy-miao/RageForge) (`v0.4.1`)** — Restored export & extraction layer: `Png` writer, `GltfExport` (`.glb`), `SceneExport`, `AwcDecoder.WriteWav`, GUI raw/batch texture export, and CLI export commands (`export`, `export-all`, `export-area`, `ttpf dump`, `ttpf dump-all`).
 
-### Added in this Fork
-
-- **In-App Bink 2 Video Player:** Play `.bk2` videos directly inside the viewer window with synchronized audio, Play/Stop (`Space`), time display, and a 1:1 clickable/draggable timeline scrub bar (uses locally installed `radvideo64.exe` from RAD Video Tools).
-- **Video Export to `.mp4` / `.mov`:** Export `.bk2` videos directly to H.264/AAC `.mp4` or `.mov` (when `radvideo64.exe` and `ffmpeg.exe` are available locally), or raw `.bk2`.
-- **Live Volume Slider & Mute:** Real-time volume control (`0–100%`) and Mute (`M`) in the viewer toolbar for both audio and video playback, persisted locally.
-- **Viewer Arrow-Key Navigation:** Browse through files in the current folder/archive directly inside the viewer using `<` / `>` buttons or `Left`/`Right`/`PageUp`/`PageDown` (and `Up`/`Down` for models, videos, and single images).
-- **Image Scroll-Wheel Zoom:** Smooth zoom (`10%–1600%`), left-drag panning, and double-click / `Fit` reset for textures and images.
-- **Peds `.glb` Export:** Export assembled 3D characters and animals directly from the **Peds** tab.
-- **Favorites & Archive Notes:**
-  - Dedicated **Favorites** tab (`Ctrl+6`) and **Favorites** root node in the Explorer tree.
-  - Star (`Ctrl+D` / `F2`) and assign custom names to any resource or texture from the Explorer or Viewer.
-  - Add custom notes to archives and folders in the Explorer tree (double-click, `F2`, or right-click).
-
 ## Features
 
-- **Explorer (`Ctrl+1`):** Browse indexed resources by category, archive, texture store, or favorites, with search and sortable columns.
-- **World (`Ctrl+2`):** Fly over the map in 3D with native LOD hierarchy streaming (HD, LOD, SLOD1-3) up to 6 km, sky, time of day, fog, and water.
-- **Peds (`Ctrl+3`):** Assemble modular characters and animals in 3D with face textures and export as `.glb`.
-- **Audio (`Ctrl+4`):** Every AWC archive, grouped automatically (music and long streams, stems, engines, dialogue, SFX banks), with a shared preview pane.
-- **Radio (`Ctrl+5`):** Radio stations, music banks, mixes, and songs with their titles and durations.
-- **Favorites (`Ctrl+6`):** Search, filter by type, rename, open, and organize starred assets.
-- **3D Viewer (GPU):** Textured models, orbit / pan / zoom, export to `.glb`.
-- **Textures (`.ttpf`):** AMD Gfx10/RDNA2 detiling + BC1–BC7 + Xbox BCPack BC1/BC7, export to `.png`.
-- **Audio (`AWC` / Opus):** Play audio with live volume control and export to `.wav`.
-- **Video (`Bink 2`):** Header inspection, in-app playback (requires `radvideo64.exe` from RAD Video Tools), and export to `.mp4`, `.mov` (requires `radvideo64.exe` + `ffmpeg.exe`), or raw `.bk2`.
+- **Explorer (`Ctrl+1`):** Browse indexed resources by category, archive, texture store, or favorites, with non-filtering **Find in List** (`Ctrl+G`, `F3` / `Shift+F3`), **Reveal in Archive**, 1:1 Windows Explorer resizable columns (auto-fit & visibility toggles), and live right-hand 3D/Audio/Video preview sidebars (including **World / Map**, **Interiors**, and **Map Placements**).
+- **World (`Ctrl+2`):** Fly over the map in 3D with native LOD hierarchy streaming (HD, LOD, SLOD1-3) up to 6 km, sky, time of day, fog, water, and **First-Person fly camera (`F`)** (`WASD`, `Space` up, `Ctrl` down, `Shift` boost, mouse-wheel speed, `Esc` release).
+- **Peds (`Ctrl+3`):** Assemble modular characters and animals in 3D with face textures and export directly as `.glb`.
+- **Models (`Ctrl+4`):** Dedicated 3D model browser with a resizable ~4:3 right-hand 3D preview sidebar (`Rotate` with smooth cubic-bezier resume, `Wire`, `Textures`, `Lock Cam`, `Reset`, LOD/layer switcher, cavity + 3-point studio shading, pop-out `ViewerWindow`, and batch `.glb` export).
+- **Audio (`Ctrl+5`):** Every AWC archive, grouped automatically (music & long streams, stems, engines, dialogue, SFX banks), with persistent header caching, waveform preview, live volume/mute, and `.wav` export.
+- **Radio (`Ctrl+6`):** Radio stations, music banks, mixes, host voice lines, and songs with titles & durations, plus **Live Radio Mode** (`Tune In`, synchronized 60-minute broadcast clock, instant station zapping with `< Prev` / `Skip` / `Next >`, optional radio tuning static, real `0xBD` `INTRO`/`OUTRO` marker-timed DJ talkover with music ducking, shared global ads & news toggle, and `15 / 30 / 60 min` offline WAV mix export).
+- **Favorites (`Ctrl+7`):** Search, filter by type, star (`Ctrl+D`), rename (`R` / `F2`), apply color tags & hotkey presets, and import/export portable JSON Tag Packs (`crabforge-tags.json`).
+- **Textures (`.ttpf`):** AMD Gfx10/RDNA2 detiling + BC1–BC7 + Xbox BCPack BC1/BC7, smooth scroll-wheel zoom (`10%–1600%`), and `.png` export.
+- **Video (`Bink 2`):** Header inspection, in-app playback with synchronized audio & timeline scrubbing (requires local `radvideo64.exe`), and export to `.mp4`, `.mov` (requires local `radvideo64.exe` + `ffmpeg.exe`), or raw `.bk2`.
 - **Shaders:** RDNA2 pipeline cache disassembly (GFX10.3 ISA and pseudo-HLSL).
 
 ## Optional External Tools (Not Bundled)
@@ -69,11 +55,12 @@ rageforge materials <gameRoot> <model>            Shader parameters and textures
 
 ## Local Files & Privacy
 
-RageForge opens archives read-only and never modifies original files. It stores only local user data under `%LOCALAPPDATA%\RageForge\`:
+CrabForge opens archives read-only and never modifies original files. It stores only local user data under `%LOCALAPPDATA%\RageForge\` (kept for full backwards compatibility with existing indexes and settings):
 
 - `index\` — cached scan metadata
-- `favorites.json` / `notes.json` — user-created favorites and archive/folder notes
-- `lastfolder.txt`, `theme.txt`, `volume.txt` — UI preferences
+- `favorites.json`, `labels.json`, `colors.json`, `notes.json`, `presets.json` — user tags, favorites, presets, and archive notes
+- `columns.json`, `keybindings.json`, `lastfolder.txt`, `theme.txt`, `volume.txt` — UI preferences
+- `audio-meta-v1.bin`, `radio-songs-v1.json` — local audio/radio header caches
 - `crash.log` — local error log
 
 ## Build from Source
@@ -89,6 +76,6 @@ dotnet test -c Release
 
 ## License
 
-RageForge is licensed under the [GNU Lesser General Public License v3.0](LICENSE) (`LGPL-3.0-only`). The LGPL supplements the [GNU GPL v3.0](COPYING), included as required. Third-party notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+CrabForge is licensed under the [GNU Lesser General Public License v3.0](LICENSE) (`LGPL-3.0-only`). The LGPL supplements the [GNU GPL v3.0](COPYING), included as required. Third-party notices are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 This project is independent and is not affiliated with or endorsed by Rockstar Games, Take-Two Interactive, or Epic Games.
