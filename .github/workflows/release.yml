@@ -41,3 +41,19 @@ jobs:
             CrabForge-gui-win-x64.zip
             CrabForge-cli-win-x64.zip
             RageForge-gui-win-x64.zip
+
+  release-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publish GUI + CLI (linux-x64)
+        run: packaging/linux/publish.sh "${GITHUB_REF_NAME#v}" publish/linux-x64
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: CrabForge-gui-linux-x64.zip

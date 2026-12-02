@@ -19,7 +19,9 @@ public static class Updater
 {
     private const string Repository = "SKBwastaken/CrabForge";
     private const string ReleasesPage = "https://github.com/" + Repository + "/releases";
-    private const string AssetName = "RageForge-gui-win-x64.zip";
+    private static readonly string AssetName = OperatingSystem.IsWindows()
+        ? "RageForge-gui-win-x64.zip"
+        : "CrabForge-gui-linux-x64.zip";
 
     private static readonly HttpClient Http = CreateClient();
 
@@ -146,6 +148,21 @@ public static class Updater
             progress.Report("Fetching latest changes from Git...");
             await RunHiddenAsync("git", $"-C \"{repoRoot}\" fetch origin --quiet", ct);
 
+            if (!OperatingSystem.IsWindows())
+            {
+                var sh = Path.Combine(work, "update-git.sh");
+                await File.WriteAllTextAsync(sh,
+                    "#!/bin/sh\n" +
+                    $"echo \"[$(date)] Starting git update\" >{Q(log)}\n" +
+                    $"while kill -0 {Environment.ProcessId} 2>/dev/null; do sleep 1; done\n" +
+                    $"if ! git -C {Q(repoRoot)} pull --ff-only >>{Q(log)} 2>&1; then echo '[!] Git pull failed.' >>{Q(log)}; rm -f \"$0\"; exit 1; fi\n" +
+                    $"if ! dotnet build {Q(Path.Combine(repoRoot, "RageForge.slnx"))} -c Release >>{Q(log)} 2>&1; then echo '[!] Build failed.' >>{Q(log)}; rm -f \"$0\"; exit 1; fi\n" +
+                    $"echo \"[$(date)] Restarting CrabForge...\" >>{Q(log)}\n" +
+                    $"nohup {Q(exe)} >/dev/null 2>&1 &\n" +
+                    "rm -f \"$0\"\n", ct);
+                return new StagedUpdate(info, sh);
+            }
+
             var script = Path.Combine(work, "update-git.cmd");
             await File.WriteAllTextAsync(script,
                 "@echo off\r\n" +
@@ -203,6 +220,22 @@ public static class Updater
         progress.Report($"Extracting {info.Tag}...");
         ZipFile.ExtractToDirectory(zip, unpacked, overwriteFiles: true);
 
+        if (!OperatingSystem.IsWindows())
+        {
+            var applySh = Path.Combine(zipWork, "apply.sh");
+            await File.WriteAllTextAsync(applySh,
+                "#!/bin/sh\n" +
+                $"echo \"[$(date)] Applying update {info.Tag}\" >{Q(log)}\n" +
+                $"while kill -0 {Environment.ProcessId} 2>/dev/null; do sleep 1; done\n" +
+                $"if ! cp -a {Q(unpacked + "/.")} {Q(appDir)} >>{Q(log)} 2>&1; then echo '[!] File copy failed.' >>{Q(log)}; rm -rf {Q(unpacked)}; rm -f \"$0\"; exit 1; fi\n" +
+                $"chmod +x {Q(exe)}\n" +
+                $"echo \"[$(date)] Restarting CrabForge...\" >>{Q(log)}\n" +
+                $"nohup {Q(exe)} >/dev/null 2>&1 &\n" +
+                $"rm -rf {Q(unpacked)}\n" +
+                "rm -f \"$0\"\n", ct);
+            return new StagedUpdate(info, applySh);
+        }
+
         var apply = Path.Combine(zipWork, "apply.cmd");
         await File.WriteAllTextAsync(apply,
             "@echo off\r\n" +
@@ -220,8 +253,18 @@ public static class Updater
         return new StagedUpdate(info, apply);
     }
 
+    // Single-quoted for /bin/sh.
+    private static string Q(string value) => "'" + value.Replace("'", "'\\''") + "'";
+
     public static void LaunchStaged(StagedUpdate staged)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            var psi = new ProcessStartInfo("/bin/sh") { UseShellExecute = false };
+            psi.ArgumentList.Add(staged.ScriptPath);
+            Process.Start(psi)?.Dispose();
+            return;
+        }
         Process.Start(new ProcessStartInfo("cmd.exe", $"/c \"{staged.ScriptPath}\"")
         {
             UseShellExecute = false,

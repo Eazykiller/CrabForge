@@ -15,7 +15,7 @@ public sealed class AudioPlayer : IDisposable
 {
     private readonly BlockingCollection<Action> _ops = new();
     private readonly Thread _worker;
-    private volatile WaveOutEvent? _out;
+    private volatile IWavePlayer? _out;
     private volatile WaveStream? _stream;
     private volatile VolumeSampleProvider? _volumeProvider;
     private long _startOffsetTicks;
@@ -160,7 +160,7 @@ public sealed class AudioPlayer : IDisposable
         {
             Volume = _muted ? 0f : _volume,
         };
-        var output = new WaveOutEvent { DesiredLatency = 100 };
+        var output = CreateOutput();
         output.PlaybackStopped += (sender, _) =>
         {
             if (ReferenceEquals(sender, _out))
@@ -181,6 +181,13 @@ public sealed class AudioPlayer : IDisposable
         Volatile.Write(ref _isPlayingFlag, 1);
         output.Play();
     }
+
+    // WinMM on Windows, PulseAudio/PipeWire everywhere else.
+    private static IWavePlayer CreateOutput() =>
+        OperatingSystem.IsWindows() ? CreateWinMmOutput() : new PulseAudioOut(100);
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static IWavePlayer CreateWinMmOutput() => new WaveOutEvent { DesiredLatency = 100 };
 
     public void Stop()
     {

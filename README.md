@@ -1,6 +1,6 @@
 # CrabForge
 
-Independent open-source research, visualization, and extraction toolkit for next-generation RAGE engine archives (`RPF9` archives and `TTPF` texture stores). GUI + CLI, Windows x64.
+Independent open-source research, visualization, and extraction toolkit for next-generation RAGE engine archives (`RPF9` archives and `TTPF` texture stores). GUI + CLI, Windows x64 and Linux x64.
 
 > **Disclaimer:** This repository contains **source code only**. It contains **no copyrighted game files, game assets, encryption keys, or proprietary third-party binaries**. All tests use synthetic data. Users are solely responsible for ensuring they only inspect lawfully accessible local files.
 
@@ -32,6 +32,18 @@ To comply with third-party licenses, no proprietary binaries are included in thi
 - **RAD Video Tools (`radvideo64.exe`):** Required for in-app `.bk2` video playback and `.mp4`/`.mov` video conversion. Download officially from [radgametools.com](https://www.radgametools.com/bnkdown.htm) and either install RAD Video Tools or place `radvideo64.exe` in the same folder as `RageForge.Gui.exe`.
 - **FFmpeg (`ffmpeg.exe`):** Required only for `.mp4` / `.mov` video encoding (must be in `PATH` or in the same folder as `RageForge.Gui.exe`). Raw `.bk2` export works without external tools.
 
+## Linux
+
+CrabForge runs natively on Linux x64 (X11 or XWayland). Download `CrabForge-gui-linux-x64.zip` from the releases page, extract it, and run `./install.sh` to install it for the current user (`~/.local/opt/crabforge`, a `crabforge` / `rageforge` launcher in `~/.local/bin`, and a desktop entry). You can also run `./RageForge.Gui` directly from the extracted folder.
+
+- **Audio** plays through PulseAudio or PipeWire (`pipewire-pulse`), via `libpulse-simple.so.0`.
+- **Bink 2 video** needs the Windows `radvideo64.exe`, which CrabForge runs through **Wine** (`wine` on `PATH`). Install RAD Video Tools into your Wine prefix (it is found automatically in `~/.wine` or `$WINEPREFIX`) or pick `radvideo64.exe` manually in the app.
+- **Video export** additionally needs `ffmpeg` on `PATH`.
+- User data lives in `~/.local/share/RageForge/` instead of `%LOCALAPPDATA%\RageForge\`.
+- First-person mouse lock in the World view uses pointer capture instead of cursor warping.
+
+Build a release folder yourself with `packaging/linux/publish.sh`. Source checkouts update with `./update.sh`. See [docs/LINUX.md](docs/LINUX.md) for details.
+
 ## CLI
 
 ```
@@ -55,7 +67,7 @@ rageforge materials <gameRoot> <model>            Shader parameters and textures
 
 ## Local Files & Privacy
 
-CrabForge opens archives read-only and never modifies original files. It stores only local user data under `%LOCALAPPDATA%\RageForge\` (kept for full backwards compatibility with existing indexes and settings):
+CrabForge opens archives read-only and never modifies original files. It stores only local user data under `%LOCALAPPDATA%\RageForge\` (Linux: `~/.local/share/RageForge/`; kept for full backwards compatibility with existing indexes and settings):
 
 - `index\` — cached scan metadata
 - `favorites.json`, `labels.json`, `colors.json`, `notes.json`, `presets.json` — user tags, favorites, presets, and archive notes

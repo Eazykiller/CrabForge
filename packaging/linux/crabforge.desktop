@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CrabForge
+Comment=Research, visualization and extraction toolkit for RPF9 / TTPF archives
+Exec=@EXEC@ %F
+Icon=crabforge
+Terminal=false
+Categories=Graphics;Viewer;Development;
+StartupWMClass=RageForge.Gui

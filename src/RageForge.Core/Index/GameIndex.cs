@@ -47,7 +47,7 @@ public sealed record ArchiveIndex(string Archive, long Length, long Stamp, List<
 public static class GameIndexer
 {
     public static IEnumerable<string> FindFiles(string root, string pattern) =>
-        Directory.EnumerateFiles(root, pattern, new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true });
+        Directory.EnumerateFiles(root, pattern, new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true, MatchCasing = MatchCasing.CaseInsensitive });
 
     private const int FormatVersion = 9;
 

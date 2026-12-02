@@ -1072,18 +1072,7 @@ public sealed partial class PreviewViewModel : ViewModelBase, IDisposable
 
     private static string? FindRadVideo() => ToolPaths.FindRadVideo();
 
-    private static string? FindFfmpeg()
-    {
-        var local = Path.Combine(AppContext.BaseDirectory, "ffmpeg.exe");
-        if (File.Exists(local)) return local;
-        var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
-        foreach (var dir in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
-        {
-            var candidate = Path.Combine(dir.Trim('"'), "ffmpeg.exe");
-            if (File.Exists(candidate)) return candidate;
-        }
-        return null;
-    }
+    private static string? FindFfmpeg() => ToolPaths.FindFfmpeg();
 
     private async Task AutoPlayVideoDebouncedAsync(CancellationToken ct)
     {
@@ -1205,7 +1194,7 @@ public sealed partial class PreviewViewModel : ViewModelBase, IDisposable
                 {
                     Status = "Decoding audio...";
                     var wavPath = Path.Combine(workDir, "audio.wav");
-                    await RunToolAsync(rad, $"BinkConv \"{bk2Path}\" \"{wavPath}\" /NoVideo /InputTrack{tracks.Min()} /O /#", ct);
+                    await RunToolAsync(rad, $"BinkConv \"{ToolPaths.ToolArgPath(rad, bk2Path)}\" \"{ToolPaths.ToolArgPath(rad, wavPath)}\" /NoVideo /InputTrack{tracks.Min()} /O /#", ct);
                     ct.ThrowIfCancellationRequested();
                     if (File.Exists(wavPath) && new FileInfo(wavPath).Length > 44)
                         _videoWavBytes = await File.ReadAllBytesAsync(wavPath, ct);
@@ -1218,12 +1207,7 @@ public sealed partial class PreviewViewModel : ViewModelBase, IDisposable
                 var frameOut = Path.Combine(workDir, "frame.jpg");
                 var proc = new Process
                 {
-                    StartInfo = new ProcessStartInfo(rad, $"BinkConv \"{bk2Path}\" \"{frameOut}\" /NoAudio{scaleArg} /O /#")
-                    {
-                        CreateNoWindow = true,
-                        UseShellExecute = false,
-                        WindowStyle = ProcessWindowStyle.Hidden,
-                    }
+                    StartInfo = ToolPaths.Hidden(ToolPaths.CreateStartInfo(rad, $"BinkConv \"{ToolPaths.ToolArgPath(rad, bk2Path)}\" \"{ToolPaths.ToolArgPath(rad, frameOut)}\" /NoAudio{scaleArg} /O /#"))
                 };
                 proc.Start();
                 _videoDecoderProc = proc;
@@ -1469,7 +1453,7 @@ public sealed partial class PreviewViewModel : ViewModelBase, IDisposable
         if (_data is null || _row.Entry is not { } e)
             throw new InvalidOperationException("No video data loaded.");
         var rad = FindRadVideo() ?? throw new FileNotFoundException("radvideo64.exe not found next to CrabForge or in RADVideo.");
-        var ffmpeg = FindFfmpeg() ?? throw new FileNotFoundException("ffmpeg.exe not found in PATH or next to CrabForge.");
+        var ffmpeg = FindFfmpeg() ?? throw new FileNotFoundException("ffmpeg not found in PATH or next to CrabForge.");
 
         var bk2Path = Path.Combine(Path.GetTempPath(), "RageForge", e.Name + ".bk2");
         Directory.CreateDirectory(Path.GetDirectoryName(bk2Path)!);
@@ -1489,13 +1473,13 @@ public sealed partial class PreviewViewModel : ViewModelBase, IDisposable
             if (tracks.Length > 0)
             {
                 Status = "Exporting video: decoding audio...";
-                await RunToolAsync(rad, $"BinkConv \"{bk2Path}\" \"{wavPath}\" /NoVideo /InputTrack{tracks.Min()} /O /#");
+                await RunToolAsync(rad, $"BinkConv \"{ToolPaths.ToolArgPath(rad, bk2Path)}\" \"{ToolPaths.ToolArgPath(rad, wavPath)}\" /NoVideo /InputTrack{tracks.Min()} /O /#");
                 hasAudio = File.Exists(wavPath) && new FileInfo(wavPath).Length > 44;
             }
 
             Status = "Exporting video: decoding frames...";
             var frameOut = Path.Combine(workDir, "frame.jpg");
-            await RunToolAsync(rad, $"BinkConv \"{bk2Path}\" \"{frameOut}\" /NoAudio /O /#");
+            await RunToolAsync(rad, $"BinkConv \"{ToolPaths.ToolArgPath(rad, bk2Path)}\" \"{ToolPaths.ToolArgPath(rad, frameOut)}\" /NoAudio /O /#");
 
             var firstFrame = Directory.GetFiles(workDir, "frame*.jpg").OrderBy(f => f, StringComparer.Ordinal).FirstOrDefault()
                 ?? throw new InvalidOperationException("radvideo64.exe did not output any video frames.");
@@ -1531,13 +1515,7 @@ public sealed partial class PreviewViewModel : ViewModelBase, IDisposable
     {
         using var proc = new Process
         {
-            StartInfo = new ProcessStartInfo(exe, args)
-            {
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                WindowStyle = ProcessWindowStyle.Hidden,
-                RedirectStandardError = true,
-            }
+            StartInfo = ToolPaths.Hidden(ToolPaths.CreateStartInfo(exe, args), redirectStderr: true)
         };
         proc.Start();
         using var killReg = ct.Register(() =>
